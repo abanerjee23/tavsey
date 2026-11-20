@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; font-family: 'Avenir Next', Avenir, 'Segoe UI', sans-serif; }
+body { margin: 0; padding: 16px; background: light-dark(white,#181818); }
+a { color: inherit; text-underline-offset: 2px; }
+button, input, select { font: inherit; }
+:focus-visible { outline: 3px solid #6b95c7; outline-offset: 3px; }
+body { line-height: 26px; -webkit-font-smoothing: antialiased; }
+p, h1, h2, h3, li { font-family: -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif; }
+svg.lucide { display: block; width: 16px !important; height: 16px !important; flex: none; margin: 0; stroke-width: 1.6; }

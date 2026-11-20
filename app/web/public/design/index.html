@@ -1,0 +1,98 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tavsey design sample</title><link rel="stylesheet" href="/design/base.css"><link rel="stylesheet" href="/design/tavsey.css"></head><body><div id="finance-design">
+<div class="fd-preview"><span>Interactive wireframe <small> / <a href="/">Open saved budget</a></small></span><div class="fd-preview-controls"><button class="fd-view" data-device="desktop" aria-pressed="true">Desktop</button><button class="fd-view" data-device="phone" aria-pressed="false">Phone</button></div></div>
+<div class="fd-frame">
+<div class="fd-app">
+  <aside class="fd-rail">
+    <div class="fd-brand"><i data-lucide="orbit" aria-hidden="true"></i>Tavsey</div>
+    <nav class="fd-nav" aria-label="Main navigation">
+      <button data-nav="snapshots" aria-current="page"><i data-lucide="layers" aria-hidden="true"></i>Snapshots</button>
+      <button data-nav="plans"><i data-lucide="palette" aria-hidden="true"></i>Buckets</button>
+      <button data-nav="accounts"><i data-lucide="landmark" aria-hidden="true"></i>Accounts</button>
+      <button data-nav="preferences"><i data-lucide="sliders-horizontal" aria-hidden="true"></i>Preferences</button>
+    </nav>
+    <div class="fd-rail-foot"><i data-lucide="lock-keyhole" aria-hidden="true"></i>Read-only connections</div>
+  </aside>
+  <div class="fd-work">
+    <header class="fd-topbar"><span class="fd-breadcrumb">Tavsey / Snapshots</span><div class="fd-topright"><span id="fd-period">November 2026</span><button type="button" class="fd-button quiet fd-ask-trigger" data-action="ask-tavsey" aria-controls="fd-assistant">Ask Tavsey</button></div></header>
+    <main class="fd-main">
+      <section data-screen="snapshots">
+        <div class="fd-heading"><div><h1>Your November.</h1><p class="fd-sub fd-freshness" id="fd-data-as-of"></p><p class="fd-sub" id="fd-snapshot-date" hidden>Saved November plan</p></div></div>
+        <div class="fd-snapshot-controls"><div class="fd-dates" aria-label="Snapshot date"><button data-day="1" aria-pressed="false">1 Nov</button><button data-day="8" aria-pressed="false">8 Nov</button><button data-day="14" aria-pressed="false">14 Nov</button><button data-day="24" aria-pressed="true" aria-label="24 Nov, latest">24 Nov</button></div><button class="fd-button quiet" data-action="compare"><i data-lucide="git-compare-arrows" aria-hidden="true"></i>Compare snapshots</button></div>
+        <div class="fd-analytics" aria-label="Personal income and savings outlook">
+          <button class="fd-metric fd-income-tile" data-action="income"><span>What you actually brought in</span><strong id="fd-personal-income">£4,700</strong><span class="fd-income-source"><i data-lucide="landmark" aria-hidden="true"></i><span id="fd-income-source">DELOITTE LLP<small>HSBC · Salary</small></span></span><span class="fd-small" id="fd-unclassified" hidden>£120 to review</span></button>
+          <div class="fd-metric fd-savings-tile"><span class="fd-savings-stamp" aria-hidden="true"><i data-lucide="sprout"></i></span><button class="fd-savings-open" data-action="savings"><span>Projected month-end savings</span><strong id="fd-projected-savings">£1,040</strong><span class="fd-small" id="fd-savings-change">−£110 vs plan</span><span class="fd-savings-link">See savings plan <i data-lucide="arrow-right" aria-hidden="true"></i></span></button><section class="fd-savings-trail" id="fd-savings-chart" aria-label="History of month-end savings estimates in pounds"><div id="fd-savings-plot" role="img"></div><div class="fd-trail-caption"><span>Forecast history (£)</span><span id="fd-trail-dates">1–14 Nov</span></div></section></div>
+        </div>
+        <div class="fd-snapshot-summary"><div><h2>Spending buckets</h2><span class="fd-small fd-muted" id="fd-total-used"></span></div><span><strong id="fd-total-left">£359</strong> <span id="fd-total-status" class="fd-small fd-muted">left</span></span></div>
+        <div class="fd-buckets" id="fd-buckets"></div>
+        <section class="fd-snapshot-changes" id="fd-month-changes" aria-labelledby="fd-month-changes-title">
+          <div class="fd-row fd-between"><h2 id="fd-month-changes-title">Since October</h2><button class="fd-button quiet" data-action="compare-months">Compare months</button></div>
+          <ul id="fd-month-deltas"></ul>
+        </section>
+        <details id="fd-review-queue" class="fd-review-queue">
+          <summary id="fd-review-count">Needs review</summary>
+          <div class="fd-list" id="fd-review-list"></div>
+        </details>
+      </section>
+      <section data-screen="comparison" hidden>
+        <button class="fd-button quiet fd-snapshot-back" id="fd-compare-back" data-action="back-snapshots"><i data-lucide="arrow-left" aria-hidden="true"></i>Back to snapshot</button>
+        <div class="fd-heading"><h1>Compare</h1></div>
+        <div class="fd-row" role="group" aria-label="Comparison type"><button class="fd-button" data-compare-mode="snapshots" aria-pressed="true">Saved snapshots</button><button class="fd-button" data-compare-mode="months" aria-pressed="false">Month to month</button></div>
+        <div class="fd-compare-pickers" id="fd-compare-pickers"><label>From<select id="fd-compare-from"><option value="1">1 November</option><option value="8" selected>8 November</option><option value="14">14 November</option><option value="24">24 November</option></select></label><label>To<select id="fd-compare-to"><option value="1">1 November</option><option value="8">8 November</option><option value="14" selected>14 November</option><option value="24">24 November</option></select></label></div>
+        <div id="fd-comparison" aria-live="polite"></div>
+        <p class="fd-caption" id="fd-comparison-note">As recorded on each date, before later bucket moves.</p>
+      </section>
+      <section data-screen="template-month" hidden>
+        <div class="fd-heading"><div><h1>Your December plan.</h1><p class="fd-sub">Started from your usual monthly plan.</p></div><button class="fd-button" data-action="back-buckets">Back to buckets</button></div>
+        <div id="fd-month-canvas"></div>
+      </section>
+      <section data-screen="accounts" hidden>
+        <div class="fd-heading"><div><h1>The whole picture.</h1><p class="fd-sub">Each account, its role, and when it last updated.</p></div><button class="fd-button" data-action="connect"><i data-lucide="plus" aria-hidden="true"></i>Connect account</button></div>
+        <div class="fd-list">
+          <div class="fd-list-row"><div class="fd-list-left"><span class="fd-bank">H</span><div class="fd-list-title">HSBC current account<p class="fd-list-description">Salary & household bills</p></div></div><div class="fd-list-right">£2,560<p class="fd-list-description">Updated 14 Nov, 17:55</p></div></div>
+          <div class="fd-list-row"><div class="fd-list-left"><span class="fd-bank">M</span><div class="fd-list-title">Monzo current account<p class="fd-list-description">Everyday spending</p></div></div><div class="fd-list-right">£410<p class="fd-list-description">Updated 14 Nov, 17:58</p></div></div>
+          <div class="fd-list-row"><div class="fd-list-left"><span class="fd-bank">B</span><div class="fd-list-title">Barclays credit card<p class="fd-list-description">£500 balance owed</p></div></div><button class="fd-button" data-action="statement">Add statement</button></div>
+          <div class="fd-list-row"><div class="fd-list-left"><span class="fd-bank">212</span><div class="fd-list-title">Trading 212 ISA<p class="fd-list-description">Contributions & balance</p></div></div><div class="fd-list-right">£8,200<p class="fd-list-description">Updated 14 Nov, 17:45</p></div></div>
+        </div>
+        <section class="fd-bucket-group" aria-labelledby="fd-savings-accounts-title">
+          <h2 id="fd-savings-accounts-title">Savings accounts</h2>
+          <div class="fd-list" id="fd-savings-accounts"></div>
+        </section>
+        <div class="fd-callout"><i data-lucide="shield-check" aria-hidden="true"></i><div><h3>You stay in control.</h3><p class="fd-list-description">Connections can read balances and activity. Payments and trading are not enabled.</p></div></div>
+      </section>
+      <section data-screen="preferences" hidden>
+        <div class="fd-heading"><div><h1>Preferences</h1><p class="fd-sub">Choose when Tavsey checks in.</p></div></div>
+        <form id="fd-preferences-form">
+          <section class="fd-settings-section" aria-labelledby="fd-snapshot-preferences">
+            <h2 id="fd-snapshot-preferences">Snapshots</h2>
+            <div class="fd-fields">
+              <div><label for="fd-cadence">Send me a snapshot</label><select id="fd-cadence"><option value="demand">Only when I ask</option><option value="weekly">Weekly</option><option value="payday">When my salary arrives</option></select></div>
+              <div id="fd-snapshot-time-field" hidden><label for="fd-snapshot-time">Day and time</label><select id="fd-snapshot-time"><option>Friday at 18:00</option><option>Sunday at 10:00</option><option>Monday at 08:00</option></select></div>
+            </div>
+          </section>
+          <section class="fd-settings-section" aria-labelledby="fd-review-preferences">
+            <h2 id="fd-review-preferences">Month-end review</h2>
+            <label class="fd-check"><input type="checkbox" id="fd-review-reminder">Remind me if anything still needs checking</label>
+            <p class="fd-small fd-muted">One reminder at the end of the month when a payment or transfer is unresolved.</p>
+          </section>
+          <button class="fd-button primary" type="submit">Save preferences</button><p class="fd-message" id="fd-preferences-message" aria-live="polite"></p>
+        </form>
+      </section>
+      <section data-screen="plans" hidden>
+        <div class="fd-heading"><div><h1>Your buckets</h1></div><button class="fd-button primary" id="fd-new-bucket" data-action="new-bucket"><i data-lucide="plus" aria-hidden="true"></i>New bucket</button></div>
+        <div class="fd-row fd-between"><span>Usual month-end estimate <strong id="fd-usual-savings"></strong></span><button class="fd-button" data-action="open-december">Open December plan</button></div>
+        <div id="fd-plans"></div>
+      </section>
+      <section class="fd-assistant" id="fd-assistant" aria-label="Ask Tavsey">
+        <div class="fd-row fd-between fd-assistant-header"><span class="fd-assistant-label"><i data-lucide="sparkles" aria-hidden="true"></i>Ask Tavsey</span><span id="fd-assistant-context" class="fd-assistant-context">November</span></div>
+        <section class="fd-panel" id="fd-panel" hidden aria-label="Assistant workspace"></section>
+        <details class="fd-history" id="fd-history" hidden><summary id="fd-history-label">Conversation</summary><div id="fd-history-messages"></div></details>
+        <p class="fd-assistant-reply" id="fd-assistant-reply" aria-live="polite" hidden></p>
+        <form class="fd-promptbar" id="fd-global-form"><input id="fd-command" aria-label="Ask Tavsey" placeholder="Ask about this snapshot…" maxlength="240"><button class="fd-button primary" type="submit" aria-label="Send message"><i data-lucide="arrow-up" aria-hidden="true"></i>Send</button></form>
+      </section>
+      <p class="fd-toast" id="fd-toast" aria-live="polite"></p>
+    </main>
+  </div>
+</div>
+</div>
+<p class="fd-preview-note">Interactive prototype · sample data · simulated assistant · no account access</p>
+</div><script src="/design/icons.js"></script><script src="/design/sample.js"></script></body></html>

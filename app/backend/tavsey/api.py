@@ -7,8 +7,11 @@ from pydantic import BaseModel
 
 from .budget import BudgetConflict, BudgetNotFound, approve_refund, decide_match, read_month
 from .db import DEMO_OWNER, connect
+from .private_bank import router as private_bank_router
+from .sandbox_activity import read_sandbox_activity
 
 app = FastAPI(title="Tavsey synthetic budget", docs_url=None, redoc_url=None)
+app.include_router(private_bank_router)
 
 
 class MatchDecision(BaseModel):
@@ -38,6 +41,16 @@ def month_summary(month: date):
             (DEMO_OWNER, month),
         ).fetchall()
         return {**current, "history": history}
+
+
+@app.get("/sandbox/activity")
+def sandbox_activity():
+    with connect() as conn:
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        activity = read_sandbox_activity(conn)
+        if activity is None:
+            raise HTTPException(404, "Plaid Sandbox activity has not synced yet.")
+        return activity
 
 
 @app.post("/matches/{match_id}")

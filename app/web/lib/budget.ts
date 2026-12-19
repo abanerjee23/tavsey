@@ -58,10 +58,17 @@ const dashboardSchema = monthSchema.extend({
   history: z.array(z.object({ id: z.number().int(), saved_at: z.string(), result: monthSchema })),
 });
 
+const sandboxActivitySchema = z.object({
+  synced_at: z.iso.datetime({ offset: true }),
+  posted_pence: pence,
+  transactions: z.array(bankRecordSchema.omit({ bucket_id: true, account_id: true, budget_month: true })),
+});
+
 export type DashboardData = z.infer<typeof dashboardSchema>;
 export type BudgetBucket = z.infer<typeof bucketSchema>;
 export type Transaction = z.infer<typeof transactionSchema>;
 export type BudgetMonth = z.infer<typeof monthSchema>;
+export type SandboxActivity = z.infer<typeof sandboxActivitySchema>;
 
 export async function budgetRequest(path: string, init?: RequestInit) {
   const api = process.env.TAVSEY_API_URL ?? "http://127.0.0.1:8010";
@@ -73,6 +80,13 @@ export async function getMonth(month: string) {
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("Budget figures are unavailable.");
   return dashboardSchema.parse(await response.json());
+}
+
+export async function getSandboxActivity() {
+  const response = await budgetRequest("/sandbox/activity");
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("Plaid Sandbox activity is unavailable.");
+  return sandboxActivitySchema.parse(await response.json());
 }
 
 export const money = (amount: number) =>

@@ -18,3 +18,8 @@
   #finance-design .fd-match { padding: 12px; }
   #finance-design .fd-match :is(td,th) { padding: 6px 4px; font-size: 12px; }
 }
+#finance-design .bank-page { max-width: 720px; margin: auto; }
+#finance-design .bank-page .fd-heading { margin-top: 32px; }
+#finance-design .bank-actions { flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+#finance-design .bank-confirm { padding: 12px 16px; margin: 12px 0; border: 1px solid var(--line); border-radius: 12px; }
+#finance-design .bank-connection [role="alert"] { border-inline-start: 3px solid var(--blue); padding-inline-start: 12px; }

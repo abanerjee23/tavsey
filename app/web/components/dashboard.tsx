@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, GitCompareArrows, Landmark, Layers, LockKeyhole, Orbit, Palette, SlidersHorizontal, Sparkles, Sprout } from "lucide-react";
 import { Jar, TransactionList } from "./bucket";
-import { dayLabel, money, type BudgetMonth, type DashboardData } from "@/lib/budget";
+import { dayLabel, money, type BudgetMonth, type DashboardData, type SandboxActivity } from "@/lib/budget";
 
 const nav = [
   { title: "Snapshots", icon: Layers }, { title: "Buckets", icon: Palette },
@@ -65,8 +65,33 @@ function Comparison({ data }: { data: DashboardData }) {
     <tbody>{rows.map(([name,a,b]) => <tr key={name}><td>{name}</td><td>{money(a)}</td><td>{money(b)}</td><td>{money(b-a)}</td></tr>)}</tbody></table></>;
 }
 
-export function Dashboard({ data, months }: { data: DashboardData; months: string[] }) {
-  const [screen, setScreen] = useState<Screen>("Snapshots");
+function SandboxTransactions({ activity }: { activity: SandboxActivity }) {
+  return <details className="fd-review-queue" open>
+    <summary>Plaid Sandbox</summary>
+    <p className="fd-sub">Royal Bank of Plaid · {money(activity.posted_pence)} net posted across all imported activity</p>
+    {activity.transactions.length === 0 && <p>No Sandbox transactions.</p>}
+    <ul className="fd-transaction-list">
+      {activity.transactions.map(row => <li key={row.id}>
+        <div className="fd-list-row">
+          <div className="fd-list-title">{row.merchant}<p className="fd-list-description">
+            {dayLabel(row.booked_on ?? row.purchase_on)} · {row.account}
+          </p></div>
+          <div className="fd-list-right">{money(row.signed_pence)}<p className="fd-list-description">
+            {row.status === "pending" ? "Pending" : "Posted"}
+          </p></div>
+        </div>
+      </li>)}
+    </ul>
+  </details>;
+}
+
+export function Dashboard({ data, months, initialScreen, sandboxActivity }: {
+  data: DashboardData;
+  months: string[];
+  initialScreen: "Snapshots" | "Accounts";
+  sandboxActivity: SandboxActivity | "unavailable" | null;
+}) {
+  const [screen, setScreen] = useState<Screen>(initialScreen);
   const [detail, setDetail] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [phone, setPhone] = useState(false), [reply, setReply] = useState("");
@@ -114,7 +139,7 @@ export function Dashboard({ data, months }: { data: DashboardData; months: strin
         <div className="fd-rail-foot"><LockKeyhole size={17} />Sample accounts</div></aside>
       <div className="fd-work"><header className="fd-topbar"><span className="fd-breadcrumb">Tavsey / {screen}</span>
         <div className="fd-topright"><select className="fd-period" aria-label="Budget month" value={data.month}
-          onChange={e => { location.href = "/?month=" + e.target.value; }}>{months.map(m => <option key={m} value={m}>{period(m)}</option>)}</select>
+          onChange={e => { location.href = "/?month=" + e.target.value + (screen === "Accounts" ? "&view=accounts" : ""); }}>{months.map(m => <option key={m} value={m}>{period(m)}</option>)}</select>
           <button className="fd-button quiet" onClick={() => prompt.current?.focus()}>Ask Tavsey</button></div></header>
         <main className="fd-main">
         {detail && <><button className="fd-button quiet" onClick={() => navigate(screen)}><ArrowLeft size={16} />Back to {screen.toLowerCase()}</button>
@@ -151,6 +176,9 @@ export function Dashboard({ data, months }: { data: DashboardData; months: strin
         </>}
         {!detail && screen==="Buckets" && <><div className="fd-heading"><h1>Your buckets</h1></div><div className="fd-bucket-group"><h2>Spending</h2>{cards}</div></>}
         {!detail && screen==="Accounts" && <><div className="fd-heading"><div><h1>The whole picture.</h1><p className="fd-sub">Account activity in this snapshot.</p></div></div>
+          <p><a className="fd-button quiet" href="/bank">Manage bank connection</a></p>
+          {sandboxActivity === "unavailable" ? <p>Plaid Sandbox activity is unavailable.</p>
+            : sandboxActivity && <SandboxTransactions activity={sandboxActivity} />}
           {accounts.map(account=><details key={account} className="fd-review-queue"><summary>{account}</summary><TransactionList rows={rows.filter(r=>r.account===account)} names={names} editable={editable}/></details>)}
           {!accounts.length && <p>No account activity in this snapshot.</p>}</>}
         {screen==="Preferences" && <><div className="fd-heading"><h1>Preferences</h1></div><section className="fd-settings-section"><h2>Display</h2>

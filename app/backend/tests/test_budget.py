@@ -1,7 +1,7 @@
 import os
 from concurrent.futures import ThreadPoolExecutor
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import psycopg
@@ -13,6 +13,8 @@ from tavsey.api import app
 from tavsey.budget import BudgetNotFound, read_month
 from tavsey.db import DEMO_OWNER, connect, migrate
 from tavsey.fixtures import DEMO_MONTH
+from tavsey.plaid_sandbox import PlaidError
+from tavsey.sandbox_activity import sync_sandbox_activity
 from tavsey.worker import enqueue_fixture, run_next
 
 
@@ -45,6 +47,83 @@ class BudgetTest(TestCase):
 
     def match(self, decision, identifier="harbour"):
         return self.client.post(f"/matches/{identifier}", json={"decision": decision})
+
+    def test_private_bank_connect_sync_reauthorize_and_disconnect(self):
+        self.enterContext(patch.dict(os.environ, TAVSEY_OWNER_USER_ID="test-owner", TAVSEY_PRIVATE_API_KEY="test-key"))
+        headers = {"X-Tavsey-Private-Key": "test-key"}
+        path = "/private/bank"
+        self.assertEqual(self.client.get(path).status_code, 403)
+        self.assertEqual(self.client.post(path + "/link-token", json={}).status_code, 403)
+        self.assertEqual(self.client.get(path, headers=headers).json(), {"connection": None, "transactions": []})
+
+        transaction = {"transaction_id": "purchase", "account_id": "current", "name": "Groceries",
+                       "iso_currency_code": "GBP", "amount": 26, "pending": False, "date": "2026-12-12"}
+        page = {"added": [transaction], "modified": [], "removed": [], "has_more": False,
+                "next_cursor": "synced", "transactions_update_status": "HISTORICAL_UPDATE_COMPLETE"}
+        request = Mock(side_effect=[{"link_token": "sandbox-link"}, {"item_id": "sandbox-item", "access_token": "private-token"},
+                                    page, page, PlaidError("/transactions/sync", "ITEM_LOGIN_REQUIRED"),
+                                    {"link_token": "reconnect-link"}, {},
+                                    {"item_id": "another-item", "access_token": "another-token"}])
+        with patch("tavsey.private_bank.configured_request", return_value=request):
+            token = self.client.post(path + "/link-token", headers=headers, json={})
+            self.assertEqual(token.json(), {"link_token": "sandbox-link"})
+            connection = {"public_token": "public-sandbox-test", "institution": "Royal Bank of Plaid"}
+            self.assertEqual(self.client.post(path + "/connect", headers=headers, json=connection).status_code, 200)
+            self.assertEqual(self.client.post(path + "/connect", headers=headers, json=connection).status_code, 409)
+            for _ in range(2):
+                self.assertEqual(self.client.post(path + "/sync", headers=headers).json(), {"history_complete": True})
+            activity = self.client.get(path, headers=headers).json()
+            self.assertEqual(activity["transactions"], [{"id": "purchase", "merchant": "Groceries", "signed_amount": "-26",
+                                                          "currency": "GBP", "pending": False, "bank_date": "2026-12-12"}])
+            self.assertNotIn("access_token", activity["connection"])
+            self.assertEqual(self.client.post(path + "/sync", headers=headers).status_code, 409)
+            reconnect = self.client.post(path + "/link-token", headers=headers, json={"reconnect": True})
+            self.assertEqual(reconnect.json(), {"link_token": "reconnect-link"})
+            self.assertEqual(request.call_args.args[1]["access_token"], "private-token")
+            self.assertEqual(self.client.post(path + "/disconnect", headers=headers).json(), {"connected": False})
+            self.assertEqual(self.client.get(path, headers=headers).json(), {"connection": None, "transactions": []})
+            self.assertEqual(self.client.post(path + "/connect", headers=headers, json=connection).status_code, 200)
+            self.assertEqual(self.client.get(path, headers=headers).json()["transactions"], [])
+
+    def test_sandbox_sync_is_visible_and_keeps_cursor_with_bank_updates(self):
+        self.assertEqual(self.client.get("/sandbox/activity").status_code, 404)
+        original_budget = self.month()
+        salary = {"transaction_id": "salary", "account_id": "current", "iso_currency_code": "GBP",
+                  "name": "Sandbox salary", "amount": -1000, "pending": False, "date": "2026-11-05"}
+        groceries = {**salary, "transaction_id": "groceries", "name": "Sandbox groceries", "amount": 30}
+        hold = {**salary, "transaction_id": "hold", "name": "Sandbox pending purchase", "amount": 26, "pending": True}
+        posted = {**hold, "transaction_id": "settled", "pending_transaction_id": "hold",
+                  "pending": False, "date": "2026-11-06"}
+
+        def page(cursor, *, added=(), modified=(), removed=()):
+            return {"next_cursor": cursor, "has_more": False,
+                    "transactions_update_status": "HISTORICAL_UPDATE_COMPLETE",
+                    "added": list(added), "modified": list(modified), "removed": list(removed)}
+
+        request = Mock(side_effect=[{"public_token": "public"}, {"access_token": "access"},
+                                    page("initial", added=[salary, groceries, hold])])
+        sync_sandbox_activity(request)
+        activity = self.client.get("/sandbox/activity").json()
+        self.assertEqual(activity["posted_pence"], 97_000)
+        self.assertEqual({row["status"] for row in activity["transactions"]}, {"pending", "posted"})
+        self.assertNotIn("access_token", activity)
+
+        invalid = {**salary, "iso_currency_code": "USD"}
+        request = Mock(return_value=page("new", added=[posted], modified=[invalid]))
+        with self.assertRaisesRegex(ValueError, "Expected a non-zero GBP amount"):
+            sync_sandbox_activity(request)
+        self.assertEqual(self.client.get("/sandbox/activity").json(), activity)
+
+        settlement = page("new", added=[posted], removed=[{"transaction_id": "hold"}])
+        request = Mock(side_effect=[settlement, settlement])
+        sync_sandbox_activity(request)
+        sync_sandbox_activity(request)
+        self.assertEqual([call.args[1]["cursor"] for call in request.call_args_list], ["initial", "new"])
+        activity = self.client.get("/sandbox/activity").json()
+        self.assertEqual(activity["posted_pence"], 94_400)
+        self.assertEqual({(row["id"], row["status"]) for row in activity["transactions"]},
+                         {("salary", "posted"), ("groceries", "posted"), ("settled", "posted")})
+        self.assertEqual(self.month(), original_budget)
 
     @staticmethod
     def bucket(result, identifier):

@@ -1,3 +1,4 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import "./globals.css";
 
@@ -7,5 +8,8 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en-GB"><head><link rel="stylesheet" href="/design/base.css" /><link rel="stylesheet" href="/design/tavsey.css" /></head><body>{children}</body></html>;
+  const content = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+    ? <ClerkProvider>{children}</ClerkProvider>
+    : children;
+  return <html lang="en-GB"><head><link rel="stylesheet" href="/design/base.css" /><link rel="stylesheet" href="/design/tavsey.css" /></head><body>{content}</body></html>;
 }
